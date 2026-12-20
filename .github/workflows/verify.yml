@@ -1,0 +1,29 @@
+name: Verify Repo
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Syntax check shell scripts
+        run: |
+          find scripts -type f -name "*.sh" -print0 | xargs -0 -r -n1 bash -n
+
+      - name: Verify config files exist
+        run: |
+          test -f config/deviceinfo
+          test -f config/kernel_meta.env
+          test -f docs/known-issues.json
+
+      - name: Validate JSON
+        run: |
+          python3 -m json.tool docs/known-issues.json > /dev/null
