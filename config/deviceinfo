@@ -25,3 +25,9 @@ out_dir="/git/galaxy-nabu/out"
 # - kernel/boot/dtbo: always taken from /git/nabu-ack/out
 # - LineageOS 24.0 platform (vendor/odm/vendor_dlkm/base ramdisk): taken from packages/*.zip
 # - One UI 9.0 system (system/product/system_ext): taken from packages/*.zip
+# Super partition geometry (nabu)
+deviceinfo_super_partition_size="9126805504"
+deviceinfo_super_metadata_size="65536"
+deviceinfo_super_metadata_slots="2"
+deviceinfo_super_partition_group="super_group_a"
+deviceinfo_super_stock_partitions="system_ext_a product_a vendor_a odm_a"
