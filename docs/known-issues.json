@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "issues": [
+    {
+      "area": "SELinux",
+      "status": "permissive",
+      "note": "Running permissive during initial bring-up"
+    },
+    {
+      "area": "Play Integrity",
+      "status": "failing",
+      "note": "Expected on unlocked bootloader"
+    }
+  ]
+}
