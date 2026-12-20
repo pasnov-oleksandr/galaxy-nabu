@@ -15,7 +15,8 @@ SYSTEM="$(realpath "${1:-${HERE}/out/rootfs.img}")"
 PARTS="$(realpath "${2:-${HERE}/partitions}")"
 OUT="$(realpath -m "${3:-${HERE}/out/super.img}")"
 
-source "${HERE}/deviceinfo"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common_functions.sh"
+load_deviceinfo
 
 if [ -z "$deviceinfo_super_partition_size" ]; then
     echo "deviceinfo_super_partition_size is not set" 1>&2

@@ -31,3 +31,21 @@ function print_message() {
 function print_header() {
     printf "${GREEN}%s${RESET}\\n" "${*}"
 }
+repo_root() {
+  local script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  cd "${script_dir}/.." && pwd
+}
+
+load_deviceinfo() {
+  local root
+  root="$(repo_root)"
+  if [ -f "${root}/config/deviceinfo" ]; then
+    source "${root}/config/deviceinfo"
+  elif [ -f "${root}/deviceinfo" ]; then
+    source "${root}/deviceinfo"
+  else
+    echo "Missing config/deviceinfo" >&2
+    return 1
+  fi
+}

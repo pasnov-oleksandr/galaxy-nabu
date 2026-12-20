@@ -6,7 +6,8 @@ KERNEL_OBJ=$(realpath $2)
 OUT=$(realpath $3)
 
 HERE=$(pwd)
-source "${HERE}/deviceinfo"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common_functions.sh"
+load_deviceinfo
 
 kernel_arch="${deviceinfo_kernel_arch:-$deviceinfo_arch}"
 

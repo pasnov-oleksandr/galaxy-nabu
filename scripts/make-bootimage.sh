@@ -8,7 +8,8 @@ OUT=$(realpath $4)
 INSTALL_MOD_PATH="$(realpath $5)"
 
 HERE=$(pwd)
-source "${HERE}/deviceinfo"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common_functions.sh"
+load_deviceinfo
 
 kernel_arch="${deviceinfo_kernel_arch:-$deviceinfo_arch}"
 
