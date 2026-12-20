@@ -49,3 +49,14 @@ load_deviceinfo() {
     return 1
   fi
 }
+require_zip_sources() {
+  local dir="${1:-$(repo_root)/packages}"
+  mkdir -p "$dir"
+  local found
+  found="$(find "$dir" -maxdepth 2 -type f -name "*.zip" | sort)"
+  if [ -z "$found" ]; then
+    print_warning "Brak paczek .zip w: $dir (wrzuc zrodlowe .zip przed rozpakowaniem)"
+    return 1
+  fi
+  echo "$found"
+}
