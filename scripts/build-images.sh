@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/common_functions.sh"
+load_deviceinfo
+
+ROOT_DIR="$(repo_root)"
+PACKAGES_DIR="${packages_dir:-${ROOT_DIR}/packages}"
+WORK_DIR="${work_dir:-${ROOT_DIR}/out/work}"
+OUT_DIR="${out_dir:-${ROOT_DIR}/out}"
+KERNEL_OUT="${deviceinfo_kernel_out_dir:-/git/nabu-ack/out}"
+
+DRY_RUN="false"
+ONLY_BOOT="false"
+ONLY_SUPER="false"
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run)    DRY_RUN="true" ;;
+    --only-boot)  ONLY_BOOT="true" ;;
+    --only-super) ONLY_SUPER="true" ;;
+    -h|--help)
+      echo "Usage: ./scripts/build-images.sh [--dry-run] [--only-boot] [--only-super]"
+      exit 0
+      ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
+
+run_step() {
+  local label="$1"
+  shift
+  echo "=== [$label] ==="
+  if [ "$DRY_RUN" = "true" ]; then
+    echo "[DRY-RUN] $*"
+  else
+    "$@"
+  fi
+}
+
+echo "ROOT_DIR=$ROOT_DIR"
+echo "KERNEL_OUT=$KERNEL_OUT"
+echo "PACKAGES_DIR=$PACKAGES_DIR"
+echo "WORK_DIR=$WORK_DIR"
+echo "OUT_DIR=$OUT_DIR"
+echo "DRY_RUN=$DRY_RUN"
+echo ""
+
+mkdir -p "$PACKAGES_DIR" "$WORK_DIR" "$OUT_DIR"
+
+# 1. Pre-flight consistency check
+run_step "1/6 CHECK REPOS" "${SCRIPT_DIR}/debug/check_repos.sh"
+
+# 2. Source archives check (LineageOS 24.0 + One UI 9.0 .zip files)
+if [ "$DRY_RUN" = "true" ]; then
+  echo "=== [2/6 CHECK PACKAGES] ==="
+  echo "[DRY-RUN] require_zip_sources $PACKAGES_DIR"
+else
+  echo "=== [2/6 CHECK PACKAGES] ==="
+  require_zip_sources "$PACKAGES_DIR"
+fi
+
+# 3. Unpack .zip sources into out/work/ (placeholder step for next commit)
+run_step "3/6 UNPACK SOURCES" echo "Unpacking $PACKAGES_DIR/*.zip -> $WORK_DIR"
+
+# 4. Boot & DTBO (always from nabu-ack kernel out)
+if [ "$ONLY_SUPER" != "true" ]; then
+  run_step "4a/6 MAKE DTBO" "${SCRIPT_DIR}/make-dtboimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${OUT_DIR}/dtbo.img"
+  run_step "4b/6 MAKE BOOT" "${SCRIPT_DIR}/make-bootimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${WORK_DIR}/ramdisk.img" "${OUT_DIR}/boot.img" "${WORK_DIR}/modules"
+fi
+
+# 5. Super image (EROFS dynamic partitions -> out/super.img)
+if [ "$ONLY_BOOT" != "true" ]; then
+  run_step "5/6 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "${WORK_DIR}/system.img" "${WORK_DIR}/partitions" "${OUT_DIR}/super.img"
+fi
+
+# 6. Checksums & artifact summary
+run_step "6/6 CHECK ARTIFACTS" "${SCRIPT_DIR}/debug/check_artifacts.sh" "$OUT_DIR"
+
+echo ""
+echo "=== FLOW COMPLETE -> $OUT_DIR ==="
