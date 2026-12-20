@@ -1,0 +1,18 @@
+# Target device: Xiaomi Pad 5 (nabu)
+# Ported ROM: Samsung One UI 9.0 (from Galaxy Tab S9 Wi-Fi / SM-X710 / gts9wifi)
+deviceinfo_name="Xiaomi Pad 5"
+deviceinfo_manufacturer="Xiaomi"
+deviceinfo_codename="nabu"
+deviceinfo_arch="aarch64"
+
+# Source ROM base (reversed)
+source_rom_name="One UI 9.0"
+source_device_codename="gts9wifi"
+source_device_model="SM-X710"
+
+# Kernel (prebuilt nabu-ack 6.18)
+deviceinfo_kernel_version="6.18.39-4k-g6031b6406af6"
+deviceinfo_kernel_src_dir="/git/nabu-ack"
+deviceinfo_kernel_out_dir="/git/nabu-ack/out"
+deviceinfo_prebuilt_kernel="/git/nabu-ack/out/arch/arm64/boot/Image"
+deviceinfo_prebuilt_dtb="/git/nabu-ack/out/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dtb"

@@ -1,0 +1,16 @@
+workdir/
+out/
+ota/
+downloads/
+tmp/
+KERNEL_OBJ/
+build-tools/
+kernel-build-tools/
+clang/
+gcc/
+host_tools/
+*.img
+*.tar.xz
+*.tar.gz
+*.zip
+*.log

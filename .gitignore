@@ -1,0 +1,9 @@
+out/
+packages/
+logs/
+workdir/
+tmp/
+*.img
+*.tar.gz
+*.tar.xz
+*.zip
