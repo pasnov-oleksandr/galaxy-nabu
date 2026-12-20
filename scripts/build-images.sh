@@ -49,48 +49,43 @@ run_step() {
   fi
 }
 
-echo "ROOT_DIR=$ROOT_DIR"
-echo "KERNEL_OUT=$KERNEL_OUT"
-echo "PACKAGES_DIR=$PACKAGES_DIR"
-echo "WORK_DIR=$WORK_DIR"
-echo "OUT_DIR=$OUT_DIR"
-echo "DRY_RUN=$DRY_RUN"
-echo "KEEP_WORK=$KEEP_WORK"
-echo ""
-
 mkdir -p "$PACKAGES_DIR" "$WORK_DIR" "$OUT_DIR"
 
 # 1. Pre-flight consistency check
-run_step "1/6 CHECK REPOS" "${SCRIPT_DIR}/debug/check_repos.sh"
+run_step "1/8 CHECK REPOS" "${SCRIPT_DIR}/debug/check_repos.sh"
 
-# 2. Source archives check (local .zip in packages/; future: fetch from URLs)
+# 2. Source archives check
 if [ "$DRY_RUN" = "true" ]; then
-  echo "=== [2/6 CHECK PACKAGES] ==="
+  echo "=== [2/8 CHECK PACKAGES] ==="
   echo "[DRY-RUN] require_zip_sources $PACKAGES_DIR"
 else
-  echo "=== [2/6 CHECK PACKAGES] ==="
+  echo "=== [2/8 CHECK PACKAGES] ==="
   require_zip_sources "$PACKAGES_DIR"
 fi
 
-# 3. Auto-unpack .zip sources into ephemeral WORK_DIR
-run_step "3/6 UNPACK SOURCES" "${SCRIPT_DIR}/unpack-sources.sh" "$PACKAGES_DIR" "$WORK_DIR"
+# 3. Unpack .zip sources into ephemeral WORK_DIR
+run_step "3/8 UNPACK SOURCES" "${SCRIPT_DIR}/unpack-sources.sh" "$PACKAGES_DIR" "$WORK_DIR"
 
 BASE_WORK="${WORK_DIR}/base-lineage24"
 OS_WORK="${WORK_DIR}/os-oneui9"
+EXT_DIR="${WORK_DIR}/extracted"
+REP_DIR="${WORK_DIR}/repacked"
 
 # 4. Boot & DTBO (always from nabu-ack kernel out)
 if [ "$ONLY_SUPER" != "true" ]; then
-  run_step "4a/6 MAKE DTBO" "${SCRIPT_DIR}/make-dtboimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${OUT_DIR}/dtbo.img"
-  run_step "4b/6 MAKE BOOT" "${SCRIPT_DIR}/make-bootimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${BASE_WORK}/boot.lineage.img" "${OUT_DIR}/boot.img" "${WORK_DIR}/modules"
+  run_step "4a/8 MAKE DTBO" "${SCRIPT_DIR}/make-dtboimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${OUT_DIR}/dtbo.img"
+  run_step "4b/8 MAKE BOOT" "${SCRIPT_DIR}/make-bootimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${BASE_WORK}/boot.lineage.img" "${OUT_DIR}/boot.img" "${WORK_DIR}/modules"
 fi
 
-# 5. Super image (assembled from unpacked OS + BASE directories)
+# 5-7. Unpack EROFS -> Apply critical boot patches -> Repack EROFS + lpmake super.img
 if [ "$ONLY_BOOT" != "true" ]; then
-  run_step "5/6 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "${OS_WORK}/system_a.img" "${OS_WORK}:${BASE_WORK}" "${OUT_DIR}/super.img"
+  run_step "5/8 UNPACK PARTITIONS" "${SCRIPT_DIR}/unpack-partitions.sh" "$OS_WORK" "$BASE_WORK" "$EXT_DIR"
+  run_step "6/8 APPLY PATCHES" "${SCRIPT_DIR}/apply-patches.sh" "$EXT_DIR"
+  run_step "7/8 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "$EXT_DIR" "${OS_WORK}:${BASE_WORK}" "$REP_DIR" "${OUT_DIR}/super.img"
 fi
 
-# 6. Checksums & artifact summary
-run_step "6/6 CHECK ARTIFACTS" "${SCRIPT_DIR}/debug/check_artifacts.sh" "$OUT_DIR"
+# 8. Checksums & artifact summary
+run_step "8/8 CHECK ARTIFACTS" "${SCRIPT_DIR}/debug/check_artifacts.sh" "$OUT_DIR"
 
 echo ""
 echo "=== FLOW COMPLETE -> $OUT_DIR ==="
