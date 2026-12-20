@@ -6,27 +6,37 @@ source "${SCRIPT_DIR}/common_functions.sh"
 load_deviceinfo
 
 ROOT_DIR="$(repo_root)"
-PACKAGES_DIR="${packages_dir:-${ROOT_DIR}/packages}"
-WORK_DIR="${work_dir:-${ROOT_DIR}/out/work}"
-OUT_DIR="${out_dir:-${ROOT_DIR}/out}"
+PACKAGES_DIR="${PACKAGES_DIR:-${packages_dir:-${ROOT_DIR}/packages}}"
+WORK_DIR="${WORK_DIR:-${work_dir:-${ROOT_DIR}/out/work}}"
+OUT_DIR="${OUT_DIR:-${out_dir:-${ROOT_DIR}/out}}"
 KERNEL_OUT="${deviceinfo_kernel_out_dir:-/git/nabu-ack/out}"
 
 DRY_RUN="false"
 ONLY_BOOT="false"
 ONLY_SUPER="false"
+KEEP_WORK="false"
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run)    DRY_RUN="true" ;;
     --only-boot)  ONLY_BOOT="true" ;;
     --only-super) ONLY_SUPER="true" ;;
+    --keep-work)  KEEP_WORK="true" ;;
     -h|--help)
-      echo "Usage: ./scripts/build-images.sh [--dry-run] [--only-boot] [--only-super]"
+      echo "Usage: ./scripts/build-images.sh [--dry-run] [--only-boot] [--only-super] [--keep-work]"
       exit 0
       ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
+
+cleanup_work() {
+  if [ "$DRY_RUN" != "true" ] && [ "$KEEP_WORK" != "true" ] && [ -d "$WORK_DIR" ]; then
+    echo "=== [CLEANUP] Removing $WORK_DIR ==="
+    rm -rf "$WORK_DIR"
+  fi
+}
+trap cleanup_work EXIT
 
 run_step() {
   local label="$1"
@@ -45,6 +55,7 @@ echo "PACKAGES_DIR=$PACKAGES_DIR"
 echo "WORK_DIR=$WORK_DIR"
 echo "OUT_DIR=$OUT_DIR"
 echo "DRY_RUN=$DRY_RUN"
+echo "KEEP_WORK=$KEEP_WORK"
 echo ""
 
 mkdir -p "$PACKAGES_DIR" "$WORK_DIR" "$OUT_DIR"
@@ -52,7 +63,7 @@ mkdir -p "$PACKAGES_DIR" "$WORK_DIR" "$OUT_DIR"
 # 1. Pre-flight consistency check
 run_step "1/6 CHECK REPOS" "${SCRIPT_DIR}/debug/check_repos.sh"
 
-# 2. Source archives check (LineageOS 24.0 + One UI 9.0 .zip files)
+# 2. Source archives check (local .zip in packages/; future: fetch from URLs)
 if [ "$DRY_RUN" = "true" ]; then
   echo "=== [2/6 CHECK PACKAGES] ==="
   echo "[DRY-RUN] require_zip_sources $PACKAGES_DIR"
@@ -61,18 +72,21 @@ else
   require_zip_sources "$PACKAGES_DIR"
 fi
 
-# 3. Unpack .zip sources into out/work/ (placeholder step for next commit)
-run_step "3/6 UNPACK SOURCES" echo "Unpacking $PACKAGES_DIR/*.zip -> $WORK_DIR"
+# 3. Auto-unpack .zip sources into ephemeral WORK_DIR
+run_step "3/6 UNPACK SOURCES" "${SCRIPT_DIR}/unpack-sources.sh" "$PACKAGES_DIR" "$WORK_DIR"
+
+BASE_WORK="${WORK_DIR}/base-lineage24"
+OS_WORK="${WORK_DIR}/os-oneui9"
 
 # 4. Boot & DTBO (always from nabu-ack kernel out)
 if [ "$ONLY_SUPER" != "true" ]; then
   run_step "4a/6 MAKE DTBO" "${SCRIPT_DIR}/make-dtboimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${OUT_DIR}/dtbo.img"
-  run_step "4b/6 MAKE BOOT" "${SCRIPT_DIR}/make-bootimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${WORK_DIR}/ramdisk.img" "${OUT_DIR}/boot.img" "${WORK_DIR}/modules"
+  run_step "4b/6 MAKE BOOT" "${SCRIPT_DIR}/make-bootimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${BASE_WORK}/boot.lineage.img" "${OUT_DIR}/boot.img" "${WORK_DIR}/modules"
 fi
 
-# 5. Super image (EROFS dynamic partitions -> out/super.img)
+# 5. Super image (assembled from unpacked OS + BASE directories)
 if [ "$ONLY_BOOT" != "true" ]; then
-  run_step "5/6 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "${WORK_DIR}/system.img" "${WORK_DIR}/partitions" "${OUT_DIR}/super.img"
+  run_step "5/6 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "${OS_WORK}/system_a.img" "$BASE_WORK" "${OUT_DIR}/super.img"
 fi
 
 # 6. Checksums & artifact summary
