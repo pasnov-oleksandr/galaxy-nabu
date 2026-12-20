@@ -4,7 +4,7 @@ set -euo pipefail
 OUT_DIR="${1:-./out}"
 [ -d "$OUT_DIR" ] || { echo "[BLAD] Brak katalogu: $OUT_DIR" >&2; exit 1; }
 
-echo "=== Weryfikacja artefaktow w $OUT_DIR ==="
+echo "=== Verifying artifacts in $OUT_DIR ==="
 ls -lh "$OUT_DIR"
 
 (

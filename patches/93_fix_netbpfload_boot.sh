@@ -106,4 +106,4 @@ if [ -f "$FC_FILE" ]; then
 FC_ADD
 fi
 
-echo "[OK] Dodano dwie sekcje nabu_bpf_fix (post-fs-data + post-boot -> bpf_fix.log + kmsg)"
+echo "[OK] Added two nabu_bpf_fix sections (post-fs-data + post-boot -> bpf_fix.log + kmsg)"

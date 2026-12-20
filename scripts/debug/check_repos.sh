@@ -13,20 +13,20 @@ ok()   { echo "[OK]   $*"; OK=$((OK + 1)); }
 warn() { echo "[WARN] $*"; WARN=$((WARN + 1)); }
 err()  { echo "[ERR]  $*"; ERR=$((ERR + 1)); }
 
-echo "=== 1. OBECNOSC REPOZYTORIOW ==="
+echo "=== 1. REPOSITORY PRESENCE ==="
 for d in "$GALAXY" "$ONEUI" "$KERNEL_OUT"; do
-  [ -d "$d" ] && ok "Jest katalog: $d" || err "Brak katalogu: $d"
+  [ -d "$d" ] && ok "Found directory: $d" || err "Brak katalogu: $d"
 done
 
 echo ""
-echo "=== 2. STAN GIT (CZYSTOSC / NADMIAROWE PLIKI) ==="
+echo "=== 2. GIT STATUS (CLEANLINESS / EXTRA FILES) ==="
 for r in "$GALAXY" "$ONEUI"; do
   if [ -d "$r/.git" ]; then
     dirty="$(git -C "$r" status --short | wc -l)"
     if [ "$dirty" -eq 0 ]; then
-      ok "$r: czysty working tree"
+      ok "$r: clean working tree"
     else
-      warn "$r: $dirty niezatwierdzonych/niesledzonych plikow:"
+      warn "$r: $dirty uncommitted/untracked files:"
       git -C "$r" status --short | sed 's/^/       /'
     fi
   else
@@ -35,11 +35,11 @@ for r in "$GALAXY" "$ONEUI"; do
 done
 
 echo ""
-echo "=== 3. SPRAWDZENIE SKRYPTOW (SKLADNIA + STARE SCIEZKI) ==="
+echo "=== 3. SCRIPT CHECKS (SYNTAX + LEGACY PATHS) ==="
 for f in common_functions.sh make-dtboimage.sh make-bootimage.sh make-superimage.sh build-ufdt-apply-overlay.sh; do
   if [ -f "$GALAXY/scripts/$f" ]; then
     if bash -n "$GALAXY/scripts/$f" 2>/dev/null; then
-      ok "Składnia OK: scripts/$f"
+      ok "Syntax OK: scripts/$f"
     else
       err "Błąd składni: scripts/$f (stop na etapie wywołania)"
     fi
@@ -52,19 +52,19 @@ for f in common_functions.sh make-dtboimage.sh make-bootimage.sh make-superimage
 
   if [ -f "$ONEUI/$f" ] && [ -f "$GALAXY/scripts/$f" ]; then
     diff -q "$ONEUI/$f" "$GALAXY/scripts/$f" >/dev/null \
-      && ok "Zgodny z nabu-oneui: $f" \
-      || warn "Różni się od nabu-oneui: $f"
+      && ok "Matches nabu-oneui: $f" \
+      || warn "Differs from nabu-oneui: $f"
   fi
 done
 
 echo ""
-echo "=== 4. KONFIGURACJA I KERNEL (STOP PRZED make-bootimage / make-dtboimage) ==="
+echo "=== 4. CONFIG AND KERNEL (PRE-BOOT/DTBO CHECK) ==="
 if [ -f "$GALAXY/config/deviceinfo" ] && [ -f "$GALAXY/config/kernel_meta.env" ]; then
-  ok "Są oba pliki: config/deviceinfo i config/kernel_meta.env"
+  ok "Both files exist: config/deviceinfo i config/kernel_meta.env"
   K_DEV="$(grep -E '^deviceinfo_kernel_version=' "$GALAXY/config/deviceinfo" | cut -d'"' -f2)"
   K_META="$(grep -E '^KERNEL_RELEASE=' "$GALAXY/config/kernel_meta.env" | cut -d'"' -f2)"
   if [ "$K_DEV" = "$K_META" ] && [ -n "$K_DEV" ]; then
-    ok "Spójny kernelrelease: $K_DEV"
+    ok "Consistent kernelrelease: $K_DEV"
   else
     err "Rozjazd kernelrelease: deviceinfo='$K_DEV' vs kernel_meta='$K_META'"
   fi
@@ -73,18 +73,18 @@ else
 fi
 
 [ -f "$KERNEL_OUT/arch/arm64/boot/Image" ] \
-  && ok "Jest Image w $KERNEL_OUT" \
+  && ok "Found Image in $KERNEL_OUT" \
   || err "Brak Image w $KERNEL_OUT (stop na make-bootimage)"
 [ -f "$KERNEL_OUT/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dtb" ] \
-  && ok "Jest DTB sm8150-xiaomi-nabu.dtb" \
+  && ok "Found DTB sm8150-xiaomi-nabu.dtb" \
   || err "Brak DTB sm8150-xiaomi-nabu.dtb (stop na make-dtboimage / boot)"
 
 echo ""
-echo "=== 5. NADMIAROWE / BRAKUJACE ELEMENTY W GALAXY-NABU ==="
-[ -f "$GALAXY/scripts/sync_gdrive.sh" ] && ok "Jest scripts/sync_gdrive.sh" || warn "Brak scripts/sync_gdrive.sh"
-[ -f "$GALAXY/docs/known-issues.json" ] && (python3 -m json.tool "$GALAXY/docs/known-issues.json" >/dev/null && ok "Poprawny JSON: docs/known-issues.json" || err "Uszkodzony JSON: docs/known-issues.json")
-[ -f "$GALAXY/git_login.sh" ] && warn "Nadmiarowy plik: $GALAXY/git_login.sh (nie powinien trafiac do commita)"
+echo "=== 5. EXTRA / MISSING ITEMS IN GALAXY-NABU ==="
+[ -f "$GALAXY/scripts/sync_gdrive.sh" ] && ok "Found scripts/sync_gdrive.sh" || warn "Brak scripts/sync_gdrive.sh"
+[ -f "$GALAXY/docs/known-issues.json" ] && (python3 -m json.tool "$GALAXY/docs/known-issues.json" >/dev/null && ok "Valid JSON: docs/known-issues.json" || err "Uszkodzony JSON: docs/known-issues.json")
+[ -f "$GALAXY/git_login.sh" ] && warn "Extra file: $GALAXY/git_login.sh (should not be committed)"
 
 echo ""
-echo "=== PODSUMOWANIE: OK=$OK | WARN=$WARN | ERR=$ERR ==="
+echo "=== SUMMARY: OK=$OK | WARN=$WARN | ERR=$ERR ==="
 [ "$ERR" -eq 0 ]
