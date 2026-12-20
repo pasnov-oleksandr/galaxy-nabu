@@ -44,6 +44,19 @@
 
 ---
 
+## How It Works (Short Overview)
+
+Instead of one monolithic CI pipeline, the build is split into small standalone scripts under `scripts/`. Key compatibility rules applied during bring-up:
+
+- **Pinned `kernelrelease`:** `6.18.39-4k-g6031b6406af6` — kept aligned with `vendor_boot` / `vendor_dlkm` modules so they load cleanly.
+- **Signatures & BTF:** `MODULE_SIG_PROTECT` off and `MODULE_ALLOW_BTF_MISMATCH` on, because vendor modules are signed with a different key and carry split BTF from another `vmlinux`.
+- **Boot repacking:** repacked `boot.img` is truncated to the exact original partition size to avoid stale AVB footers.
+- **Verification:** `scripts/debug/check_artifacts.sh` generates `SHA256SUMS`; `.github/workflows/verify.yml` validates shell syntax and config files.
+
+See `docs/PIPELINE.md` for details.
+
+---
+
 ## Credits
 
 - **Samsung** (One UI 9.0 / `gts9wifi` base)
