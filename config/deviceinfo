@@ -16,3 +16,12 @@ deviceinfo_kernel_src_dir="/git/nabu-ack"
 deviceinfo_kernel_out_dir="/git/nabu-ack/out"
 deviceinfo_prebuilt_kernel="/git/nabu-ack/out/arch/arm64/boot/Image"
 deviceinfo_prebuilt_dtb="/git/nabu-ack/out/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dtb"
+# Source archives (drop .zip files here, no hardcoded filenames)
+packages_dir="/git/galaxy-nabu/packages"
+work_dir="/git/galaxy-nabu/out/work"
+out_dir="/git/galaxy-nabu/out"
+
+# Build split:
+# - kernel/boot/dtbo: always taken from /git/nabu-ack/out
+# - LineageOS 24.0 platform (vendor/odm/vendor_dlkm/base ramdisk): taken from packages/*.zip
+# - One UI 9.0 system (system/product/system_ext): taken from packages/*.zip

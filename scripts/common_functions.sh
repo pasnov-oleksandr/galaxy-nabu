@@ -55,7 +55,7 @@ require_zip_sources() {
   local found
   found="$(find "$dir" -maxdepth 2 -type f -name "*.zip" | sort)"
   if [ -z "$found" ]; then
-    print_warning "Brak paczek .zip w: $dir (wrzuc zrodlowe .zip przed rozpakowaniem)"
+    print_warning "No .zip archives found in: $dir (place source .zip files here before unpacking)"
     return 1
   fi
   echo "$found"
