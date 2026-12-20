@@ -53,7 +53,7 @@ require_zip_sources() {
   local dir="${1:-$(repo_root)/packages}"
   mkdir -p "$dir"
   local found
-  found="$(find "$dir" -maxdepth 2 -type f -name "*.zip" | sort)"
+  found="$(find -L "$dir" -maxdepth 2 -type f -name "*.zip" | sort)"
   if [ -z "$found" ]; then
     print_warning "No .zip archives found in: $dir (place source .zip files here before unpacking)"
     return 1

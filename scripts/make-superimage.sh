@@ -1,19 +1,9 @@
 #!/bin/bash
-# Assemble a super image from the built system image and the device's stock
-# dynamic partition images, for devices that are flashed with a whole super
-# partition (e.g. through a recovery) instead of individual logical partitions
-# over fastbootd
-#
-# Usage: make-superimage.sh [SYSTEM_IMG] [STOCK_DIR] [OUTPUT]
-#   SYSTEM_IMG  built system image, default out/rootfs.img
-#   STOCK_DIR   directory holding the stock <name>.img, default partitions/
-#   OUTPUT      super image to write, default out/super.img
 set -e
 
-HERE=$(pwd)
-SYSTEM="$(realpath "${1:-${HERE}/out/rootfs.img}")"
-PARTS="$(realpath "${2:-${HERE}/partitions}")"
-OUT="$(realpath -m "${3:-${HERE}/out/super.img}")"
+SYSTEM="$(realpath "${1}")"
+PARTS_SPEC="${2}"
+OUT="$(realpath -m "${3}")"
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common_functions.sh"
 load_deviceinfo
@@ -25,12 +15,26 @@ fi
 
 LPMAKE="${LPMAKE:-lpmake}"
 if ! command -v "$LPMAKE" > /dev/null; then
-    echo "lpmake not found in PATH, install otatools or point LPMAKE at it" 1>&2
+    echo "lpmake not found in PATH" 1>&2
     exit 1
 fi
 
-GROUP="${deviceinfo_super_partition_group:-ubuntu}"
-STOCK="${deviceinfo_super_stock_partitions:-system_ext system_dlkm product vendor vendor_dlkm odm odm_dlkm}"
+GROUP="${deviceinfo_super_partition_group:-super_group_a}"
+STOCK="${deviceinfo_super_stock_partitions:-system_ext_a product_a vendor_a odm_a}"
+
+IFS=':' read -r -a PARTS_DIRS <<< "$PARTS_SPEC"
+
+find_part_img() {
+    local name="$1"
+    local d
+    for d in "${PARTS_DIRS[@]}"; do
+        if [ -f "$d/$name.img" ]; then
+            echo "$d/$name.img"
+            return 0
+        fi
+    done
+    return 1
+}
 
 TOTAL=0
 LPARGS=()
@@ -41,12 +45,12 @@ add_partition() {
     LPARGS+=(--partition "$name:readonly:$size:$GROUP" --image "$name=$img")
 }
 
-add_partition system "$SYSTEM"
+add_partition system_a "$SYSTEM"
 for name in $STOCK; do
-    if [ -f "$PARTS/$name.img" ]; then
-        add_partition "$name" "$PARTS/$name.img"
-    elif [ -n "$deviceinfo_super_stock_partitions" ]; then
-        echo "missing $PARTS/$name.img" 1>&2
+    if img="$(find_part_img "$name")"; then
+        add_partition "$name" "$img"
+    else
+        echo "missing $name.img in: $PARTS_SPEC" 1>&2
         exit 1
     fi
 done

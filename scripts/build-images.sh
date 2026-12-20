@@ -86,7 +86,7 @@ fi
 
 # 5. Super image (assembled from unpacked OS + BASE directories)
 if [ "$ONLY_BOOT" != "true" ]; then
-  run_step "5/6 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "${OS_WORK}/system_a.img" "$BASE_WORK" "${OUT_DIR}/super.img"
+  run_step "5/6 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "${OS_WORK}/system_a.img" "${OS_WORK}:${BASE_WORK}" "${OUT_DIR}/super.img"
 fi
 
 # 6. Checksums & artifact summary
