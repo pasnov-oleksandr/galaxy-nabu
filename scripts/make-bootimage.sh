@@ -43,8 +43,14 @@ if ! grep -q "androidboot.selinux=permissive" "${TMP_BOOT}/args.txt"; then
 fi
 
 if [ "${deviceinfo_use_custom_kernel:-true}" = "true" ] && [ -f "$PREBUILT_KERNEL" ]; then
-  print_info "Replacing kernel with prebuilt: ${PREBUILT_KERNEL}"
-  cp -f "$PREBUILT_KERNEL" "${TMP_BOOT}/unpacked/kernel"
+  PREBUILT_KERNEL_GZ="${KERNEL_OUT}/arch/arm64/boot/Image.gz"
+  if [ -f "$PREBUILT_KERNEL_GZ" ]; then
+    print_info "Replacing kernel with prebuilt gzipped image: ${PREBUILT_KERNEL_GZ}"
+    cp -f "$PREBUILT_KERNEL_GZ" "${TMP_BOOT}/unpacked/kernel"
+  else
+    print_info "Replacing kernel with prebuilt: ${PREBUILT_KERNEL}"
+    cp -f "$PREBUILT_KERNEL" "${TMP_BOOT}/unpacked/kernel"
+  fi
   [ -f "${TMP_BOOT}/unpacked/dtb" ] && [ -f "$PREBUILT_DTB" ] && cp -f "$PREBUILT_DTB" "${TMP_BOOT}/unpacked/dtb"
 else
   print_info "Keeping original kernel from $(basename "$BASE_BOOT")"
@@ -57,8 +63,16 @@ SUM_SZ=$((K_SZ + R_SZ))
 ABL_LIMIT=50331648
 print_info "kernel+ramdisk size: $((SUM_SZ / 1024 / 1024)) MB (${SUM_SZ} B / ABL limit 48 MB)"
 if [ "$SUM_SZ" -gt "$ABL_LIMIT" ]; then
-  print_error "Exceeded nabu 48 MB ABL limit! Trim .config or use compressed Image.gz/lz4."
-  exit 1
+  print_info "kernel+ramdisk exceeds 48 MB; compressing kernel with gzip -9..."
+  gzip -9 -c "${TMP_BOOT}/unpacked/kernel" > "${TMP_BOOT}/unpacked/kernel.gz"
+  mv -f "${TMP_BOOT}/unpacked/kernel.gz" "${TMP_BOOT}/unpacked/kernel"
+  K_SZ=$(stat -c %s "${TMP_BOOT}/unpacked/kernel")
+  SUM_SZ=$((K_SZ + R_SZ))
+  print_info "New kernel+ramdisk size: $((SUM_SZ / 1024 / 1024)) MB (${SUM_SZ} B / ABL limit 48 MB)"
+  if [ "$SUM_SZ" -gt "$ABL_LIMIT" ]; then
+    print_error "Exceeded nabu 48 MB ABL limit even after gzip -9! Trim .config."
+    exit 1
+  fi
 fi
 
 eval python3 "${MKBOOT_DIR}/mkbootimg.py" $(cat "${TMP_BOOT}/args.txt") --output "$OUT_IMG"
