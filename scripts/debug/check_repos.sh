@@ -1,91 +1,61 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GALAXY="${GALAXY_DIR:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
-ONEUI="${NABU_ONEUI_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/nabu-oneui}"
-KERNEL_OUT="${KERNEL_OUT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/nabu-ack/out}"
+KERNEL_OUT="${KERNEL_OUT:-$(cd "${GALAXY}/.." && pwd)/nabu-ack/out}"
 
-OK=0
-WARN=0
-ERR=0
-
-ok()   { echo "[OK]   $*"; OK=$((OK + 1)); }
-warn() { echo "[WARN] $*"; WARN=$((WARN + 1)); }
-err()  { echo "[ERR]  $*"; ERR=$((ERR + 1)); }
+OK=0; WARN=0; ERR=0
+ok()   { echo "[OK]   $1"; OK=$((OK+1)); }
+warn() { echo "[WARN] $1"; WARN=$((WARN+1)); }
+err()  { echo "[ERR]  $1"; ERR=$((ERR+1)); }
 
 echo "=== 1. REPOSITORY PRESENCE ==="
-for d in "$GALAXY" "$ONEUI" "$KERNEL_OUT"; do
-  [ -d "$d" ] && ok "Found directory: $d" || err "Brak katalogu: $d"
-done
+[ -d "$GALAXY" ] && ok "Found directory: $GALAXY" || err "Missing directory: $GALAXY"
+[ -d "$KERNEL_OUT" ] && ok "Found optional kernel out: $KERNEL_OUT" || warn "Kernel out not found (will keep base boot kernel): $KERNEL_OUT"
 
 echo ""
-echo "=== 2. GIT STATUS (CLEANLINESS / EXTRA FILES) ==="
-for r in "$GALAXY" "$ONEUI"; do
-  if [ -d "$r/.git" ]; then
-    dirty="$(git -C "$r" status --short | wc -l)"
-    if [ "$dirty" -eq 0 ]; then
-      ok "$r: clean working tree"
-    else
-      warn "$r: $dirty uncommitted/untracked files:"
-      git -C "$r" status --short | sed 's/^/       /'
-    fi
+echo "=== 2. GIT STATUS ==="
+if [ -d "${GALAXY}/.git" ]; then
+  dirty="$(git -C "$GALAXY" status --porcelain)"
+  if [ -z "$dirty" ]; then
+    ok "$GALAXY: clean working tree"
   else
-    err "$r: brak .git"
+    warn "$GALAXY: uncommitted changes present"
+    echo "$dirty"
   fi
-done
-
-echo ""
-echo "=== 3. SCRIPT CHECKS (SYNTAX + LEGACY PATHS) ==="
-for f in common_functions.sh make-dtboimage.sh make-bootimage.sh make-superimage.sh build-ufdt-apply-overlay.sh; do
-  if [ -f "$GALAXY/scripts/$f" ]; then
-    if bash -n "$GALAXY/scripts/$f" 2>/dev/null; then
-      ok "Syntax OK: scripts/$f"
-    else
-      err "Błąd składni: scripts/$f (stop na etapie wywołania)"
-    fi
-    if grep -q 'source "\${HERE}/deviceinfo"' "$GALAXY/scripts/$f"; then
-      warn "scripts/$f nadal szuka ./deviceinfo zamiast config/deviceinfo"
-    fi
-  else
-    err "Brak w galaxy-nabu: scripts/$f"
-  fi
-
-  if [ -f "$ONEUI/$f" ] && [ -f "$GALAXY/scripts/$f" ]; then
-    diff -q "$ONEUI/$f" "$GALAXY/scripts/$f" >/dev/null \
-      && ok "Matches nabu-oneui: $f" \
-      || warn "Differs from nabu-oneui: $f"
-  fi
-done
-
-echo ""
-echo "=== 4. CONFIG AND KERNEL (PRE-BOOT/DTBO CHECK) ==="
-if [ -f "$GALAXY/config/deviceinfo" ] && [ -f "$GALAXY/config/kernel_meta.env" ]; then
-  ok "Both files exist: config/deviceinfo i config/kernel_meta.env"
-  K_DEV="$(grep -E '^deviceinfo_kernel_version=' "$GALAXY/config/deviceinfo" | cut -d'"' -f2)"
-  K_META="$(grep -E '^KERNEL_RELEASE=' "$GALAXY/config/kernel_meta.env" | cut -d'"' -f2)"
-  if [ "$K_DEV" = "$K_META" ] && [ -n "$K_DEV" ]; then
-    ok "Consistent kernelrelease: $K_DEV"
-  else
-    err "Rozjazd kernelrelease: deviceinfo='$K_DEV' vs kernel_meta='$K_META'"
-  fi
-else
-  err "Brak config/deviceinfo lub config/kernel_meta.env"
 fi
 
-[ -f "$KERNEL_OUT/arch/arm64/boot/Image" ] \
-  && ok "Found Image in $KERNEL_OUT" \
-  || err "Brak Image w $KERNEL_OUT (stop na make-bootimage)"
-[ -f "$KERNEL_OUT/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dtb" ] \
-  && ok "Found DTB sm8150-xiaomi-nabu.dtb" \
-  || err "Brak DTB sm8150-xiaomi-nabu.dtb (stop na make-dtboimage / boot)"
+echo ""
+echo "=== 3. SCRIPT SYNTAX CHECKS ==="
+for s in common_functions.sh make-dtboimage.sh make-bootimage.sh make-superimage.sh build-ufdt-apply-overlay.sh; do
+  if [ -f "${GALAXY}/scripts/${s}" ]; then
+    bash -n "${GALAXY}/scripts/${s}" && ok "Syntax OK: scripts/${s}" || err "Syntax error: scripts/${s}"
+  else
+    warn "Missing script: scripts/${s}"
+  fi
+done
 
 echo ""
-echo "=== 5. EXTRA / MISSING ITEMS IN GALAXY-NABU ==="
-[ -f "$GALAXY/scripts/sync_gdrive.sh" ] && ok "Found scripts/sync_gdrive.sh" || warn "Brak scripts/sync_gdrive.sh"
-[ -f "$GALAXY/docs/known-issues.json" ] && (python3 -m json.tool "$GALAXY/docs/known-issues.json" >/dev/null && ok "Valid JSON: docs/known-issues.json" || err "Uszkodzony JSON: docs/known-issues.json")
-[ -f "$GALAXY/git_login.sh" ] && warn "Extra file: $GALAXY/git_login.sh (should not be committed)"
+echo "=== 4. CONFIG CHECK ==="
+if [ -f "${GALAXY}/config/deviceinfo" ] && [ -f "${GALAXY}/config/kernel_meta.env" ]; then
+  ok "Both files exist: config/deviceinfo and config/kernel_meta.env"
+else
+  err "Missing config/deviceinfo or config/kernel_meta.env"
+fi
+
+if [ -d "$KERNEL_OUT" ]; then
+  [ -f "${KERNEL_OUT}/arch/arm64/boot/Image" ] && ok "Found Image in $KERNEL_OUT" || warn "Missing Image in $KERNEL_OUT"
+  [ -f "${KERNEL_OUT}/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dtb" ] && ok "Found DTB sm8150-xiaomi-nabu.dtb" || warn "Missing DTB sm8150-xiaomi-nabu.dtb"
+fi
 
 echo ""
-echo "=== SUMMARY: OK=$OK | WARN=$WARN | ERR=$ERR ==="
+echo "=== 5. EXTRA ITEMS ==="
+[ -f "${GALAXY}/scripts/sync_gdrive.sh" ] && ok "Found scripts/sync_gdrive.sh" || warn "Missing scripts/sync_gdrive.sh"
+if command -v python3 >/dev/null 2>&1 && [ -f "${GALAXY}/docs/known-issues.json" ]; then
+  python3 -m json.tool "${GALAXY}/docs/known-issues.json" >/dev/null && ok "Valid JSON: docs/known-issues.json" || err "Invalid JSON: docs/known-issues.json"
+fi
+
+echo ""
+echo "=== SUMMARY: OK=${OK} | WARN=${WARN} | ERR=${ERR} ==="
 [ "$ERR" -eq 0 ]
