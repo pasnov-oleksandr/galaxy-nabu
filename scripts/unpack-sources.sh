@@ -50,10 +50,12 @@ fi
 [ -f "${SRC_IMGS}/system_ext.img" ]    && mv -f "${SRC_IMGS}/system_ext.img"    "${OS_WORK}/system_ext_a.img"
 [ -f "${SRC_IMGS}/product.img" ]       && mv -f "${SRC_IMGS}/product.img"       "${OS_WORK}/product_a.img"
 
-# 2. One UI / XGSI (system.img -> os-oneui9/system_a.img)
-print_info "Unpacking XGSI system.img from $(basename "$XGSI_ZIP") -> ${OS_WORK}"
-unzip -q -o "$XGSI_ZIP" system.img -d "$OS_WORK"
-mv -f "${OS_WORK}/system.img" "${OS_WORK}/system_a.img"
+# 2. One UI / EROFS images -> os-oneui9/
+print_info "Unpacking One UI EROFS images from $(basename "$XGSI_ZIP") -> ${OS_WORK}"
+unzip -q -o "$XGSI_ZIP" -d "$OS_WORK"
+if [ -f "${OS_WORK}/system.img" ] && [ ! -f "${OS_WORK}/system_a.img" ]; then
+  mv -f "${OS_WORK}/system.img" "${OS_WORK}/system_a.img"
+fi
 
 rm -rf "$TMP_EXT"
 print_header "Sources unpacked into ${BASE_WORK} and ${OS_WORK}"
