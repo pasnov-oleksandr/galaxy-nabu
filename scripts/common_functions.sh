@@ -60,3 +60,18 @@ require_zip_sources() {
   fi
   echo "$found"
 }
+
+
+# Prepend architecture-specific local tools dir (prevents x64/arm64 collisions)
+_detect_host_arch() {
+  case "$(uname -m)" in
+    x86_64|amd64) echo "x86_64" ;;
+    aarch64|arm64) echo "arm64" ;;
+    *) uname -m ;;
+  esac
+}
+HOST_ARCH="$(_detect_host_arch)"
+LOCAL_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools/${HOST_ARCH}"
+if [ -d "$LOCAL_TOOLS_DIR" ]; then
+  export PATH="${LOCAL_TOOLS_DIR}:${PATH}"
+fi
