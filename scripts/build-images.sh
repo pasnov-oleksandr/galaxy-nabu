@@ -67,7 +67,15 @@ REP_DIR="${WORK_DIR}/repacked"
 
 # 4. Boot & DTBO (always from nabu-ack kernel out)
 if [ "$ONLY_SUPER" != "true" ]; then
-  run_step "4a/8 MAKE DTBO" "${SCRIPT_DIR}/make-dtboimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${OUT_DIR}/dtbo.img"
+  if [ -n "${deviceinfo_dtbo:-}" ]; then
+    run_step "4a/8 MAKE DTBO" "${SCRIPT_DIR}/make-dtboimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${OUT_DIR}/dtbo.img"
+  elif [ -f "${BASE_WORK}/dtbo.img" ]; then
+    print_info "4a/8 DTBO: deviceinfo_dtbo unset, copying prebuilt LineageOS dtbo.img"
+    cp -f "${BASE_WORK}/dtbo.img" "${OUT_DIR}/dtbo.img"
+  else
+    print_error "Neither deviceinfo_dtbo nor ${BASE_WORK}/dtbo.img found"
+    exit 1
+  fi
   run_step "4b/8 MAKE BOOT" "${SCRIPT_DIR}/make-bootimage.sh" "$WORK_DIR" "$KERNEL_OUT" "${BASE_WORK}/boot.lineage.img" "${OUT_DIR}/boot.img" "${WORK_DIR}/modules"
 fi
 
