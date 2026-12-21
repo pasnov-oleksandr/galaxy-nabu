@@ -26,7 +26,7 @@ fetch_one() {
 
   print_info "Downloading $name -> $dest"
   if command -v gdown >/dev/null 2>&1 && [ -n "$id" ]; then
-    gdown --id "$id" -O "${dest}.part"
+    gdown "$id" -O "${dest}.part"
   else
     [ -n "$url" ] || { echo "Missing URL for $name" >&2; exit 1; }
     curl -fSL --retry 3 -o "${dest}.part" "$url"
