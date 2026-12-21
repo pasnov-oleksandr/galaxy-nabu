@@ -54,14 +54,8 @@ mkdir -p "$PACKAGES_DIR" "$WORK_DIR" "$OUT_DIR"
 # 1. Pre-flight consistency check
 run_step "1/8 CHECK REPOS" "${SCRIPT_DIR}/debug/check_repos.sh"
 
-# 2. Source archives check
-if [ "$DRY_RUN" = "true" ]; then
-  echo "=== [2/8 CHECK PACKAGES] ==="
-  echo "[DRY-RUN] require_zip_sources $PACKAGES_DIR"
-else
-  echo "=== [2/8 CHECK PACKAGES] ==="
-  require_zip_sources "$PACKAGES_DIR"
-fi
+# 2. Download missing source archives from config/sources.env
+run_step "2/8 FETCH PACKAGES" "${SCRIPT_DIR}/fetch-sources.sh" "$PACKAGES_DIR"
 
 # 3. Unpack .zip sources into ephemeral WORK_DIR
 run_step "3/8 UNPACK SOURCES" "${SCRIPT_DIR}/unpack-sources.sh" "$PACKAGES_DIR" "$WORK_DIR"
