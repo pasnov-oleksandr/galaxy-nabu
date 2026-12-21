@@ -76,6 +76,9 @@ if [ "$ONLY_BOOT" != "true" ]; then
   run_step "5/8 UNPACK PARTITIONS" "${SCRIPT_DIR}/unpack-partitions.sh" "$OS_WORK" "$BASE_WORK" "$EXT_DIR"
   run_step "6/8 APPLY PATCHES" "${SCRIPT_DIR}/apply-patches.sh" "$EXT_DIR"
   run_step "7/8 MAKE SUPER" "${SCRIPT_DIR}/make-superimage.sh" "$EXT_DIR" "${OS_WORK}:${BASE_WORK}" "$REP_DIR" "${OUT_DIR}/super.img"
+  if [ -f "${OUT_DIR}/boot.img" ] && [ -x "${SCRIPT_DIR}/make-flashable-zip.sh" ]; then
+    run_step "7b/8 MAKE FLASHABLE ZIP" "${SCRIPT_DIR}/make-flashable-zip.sh" "$OUT_DIR" "${VERSION_TAG:-$(date +%Y%m%d)}"
+  fi
 fi
 
 # 8. Checksums & artifact summary
