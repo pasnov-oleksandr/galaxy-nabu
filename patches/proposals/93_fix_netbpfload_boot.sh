@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-EXT_DIR="${1:-/git/nabu-oneui/workdir/extracted}"
+EXT_DIR="${1:?Usage: $0 <extracted_dir>}"
 BIN_DIR="${EXT_DIR}/system_a/system/bin"
 RC_DIR="${EXT_DIR}/system_a/system/etc/init"
 mkdir -p "$BIN_DIR" "$RC_DIR"
@@ -98,7 +98,7 @@ RC_EOF
 chmod 0644 "${RC_DIR}/nabu_bpf_fix.rc"
 
 # 3. Konteksty SELinux w system.fc (jesli istnieje)
-FC_FILE="${FC_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." FC_FILE="/git/nabu-oneui/fc/system.fc"FC_FILE="/git/nabu-oneui/fc/system.fc" pwd)/fc}/system.fc"
+FC_FILE="${FC_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." FC_FILE="${FC_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." FC_FILE="/git/nabu-oneui/fc/system.fc"FC_FILE="/git/nabu-oneui/fc/system.fc" pwd)/fc}/system.fc"FC_FILE="${FC_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." FC_FILE="/git/nabu-oneui/fc/system.fc"FC_FILE="/git/nabu-oneui/fc/system.fc" pwd)/fc}/system.fc" pwd)/fc}/system.fc"
 if [ -f "$FC_FILE" ]; then
   grep -q 'nabu_bpf_fix' "$FC_FILE" || cat << 'FC_ADD' >> "$FC_FILE"
 /system/bin/nabu_bpf_fix u:object_r:system_file:s0

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-EXT_DIR="${1:-/git/nabu-oneui/workdir/extracted}"
+EXT_DIR="${1:?Usage: $0 <extracted_dir>}"
 
 # a) Usuniecie xgsi-usb.rc, zeby nie psul konfiguracji ADB/USB
 rm -f "${EXT_DIR}/system_a/system/etc/init/xgsi-usb.rc"

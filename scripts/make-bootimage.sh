@@ -2,7 +2,7 @@
 set -euo pipefail
 
 WORK_DIR="${1:-}"
-KERNEL_OUT="${2:-/git/nabu-ack/out}"
+KERNEL_OUT="${2:-${deviceinfo_kernel_out_dir:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." KERNEL_OUT="${2:-/git/nabu-ack/out}"KERNEL_OUT="${2:-/git/nabu-ack/out}" pwd)/nabu-ack/out}}"
 BASE_BOOT="${3:-}"
 OUT_IMG="${4:-}"
 

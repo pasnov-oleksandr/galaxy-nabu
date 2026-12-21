@@ -9,7 +9,7 @@ ROOT_DIR="$(repo_root)"
 PACKAGES_DIR="${PACKAGES_DIR:-${packages_dir:-${ROOT_DIR}/packages}}"
 WORK_DIR="${WORK_DIR:-${work_dir:-${ROOT_DIR}/out/work}}"
 OUT_DIR="${OUT_DIR:-${out_dir:-${ROOT_DIR}/out}}"
-KERNEL_OUT="${deviceinfo_kernel_out_dir:-/git/nabu-ack/out}"
+KERNEL_OUT="${deviceinfo_kernel_out_dir:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." KERNEL_OUT="${deviceinfo_kernel_out_dir:-/git/nabu-ack/out}"KERNEL_OUT="${deviceinfo_kernel_out_dir:-/git/nabu-ack/out}" pwd)/nabu-ack/out}"
 
 DRY_RUN="false"
 ONLY_BOOT="false"

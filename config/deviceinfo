@@ -1,3 +1,6 @@
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PARENT_DIR="$(cd "${REPO_ROOT}/.." && pwd)"
+
 # Target device: Xiaomi Pad 5 (nabu)
 # Ported ROM: Samsung One UI 9.0 (from Galaxy Tab S9 Wi-Fi / SM-X710 / gts9wifi)
 deviceinfo_name="Xiaomi Pad 5"
@@ -12,17 +15,17 @@ source_device_model="SM-X710"
 
 # Kernel (prebuilt nabu-ack 6.18)
 deviceinfo_kernel_version="6.18.39-4k-g6031b6406af6"
-deviceinfo_kernel_src_dir="/git/nabu-ack"
-deviceinfo_kernel_out_dir="/git/nabu-ack/out"
-deviceinfo_prebuilt_kernel="/git/nabu-ack/out/arch/arm64/boot/Image"
-deviceinfo_prebuilt_dtb="/git/nabu-ack/out/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dtb"
+deviceinfo_kernel_src_dir="${KERNEL_SRC_DIR:-${PARENT_DIR}/nabu-ack}"
+deviceinfo_kernel_out_dir="${KERNEL_OUT:-${deviceinfo_kernel_src_dir}/out}"
+deviceinfo_prebuilt_kernel="${deviceinfo_kernel_out_dir}/arch/arm64/boot/Image"
+deviceinfo_prebuilt_dtb="${deviceinfo_kernel_out_dir}/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dtb"
 # Source archives (drop .zip files here, no hardcoded filenames)
-packages_dir="/git/galaxy-nabu/packages"
-work_dir="/git/galaxy-nabu/out/work"
-out_dir="/git/galaxy-nabu/out"
+packages_dir="${PACKAGES_DIR:-${REPO_ROOT}/packages}"
+work_dir="${WORK_DIR:-${REPO_ROOT}/out/work}"
+out_dir="${OUT_DIR:-${REPO_ROOT}/out}"
 
 # Build split:
-# - kernel/boot/dtbo: always taken from /git/nabu-ack/out
+# - kernel/boot/dtbo: taken from deviceinfo_kernel_out_dir
 # - LineageOS 24.0 platform (vendor/odm/vendor_dlkm/base ramdisk): taken from packages/*.zip
 # - One UI 9.0 system (system/product/system_ext): taken from packages/*.zip
 # Super partition geometry (nabu)

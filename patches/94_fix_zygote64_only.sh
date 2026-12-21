@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-EXT_DIR="${1:-/git/nabu-oneui/workdir/extracted}"
+EXT_DIR="${1:?Usage: $0 <extracted_dir>}"
 for p in "${EXT_DIR}/system_a/system/build.prop" "${EXT_DIR}/vendor_a/build.prop" "${EXT_DIR}/vendor_a/default.prop" "${EXT_DIR}/odm_a/etc/build.prop"; do
   [ -f "$p" ] || continue
   sed -i -E 's/^ro\.zygote=.*/ro.zygote=zygote64/' "$p"

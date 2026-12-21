@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-GALAXY="/git/galaxy-nabu"
-ONEUI="/git/nabu-oneui"
-KERNEL_OUT="/git/nabu-ack/out"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GALAXY="${GALAXY_DIR:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
+ONEUI="${NABU_ONEUI_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." ONEUI="${NABU_ONEUI_DIR:-/git/nabu-oneui}"ONEUI="${NABU_ONEUI_DIR:-/git/nabu-oneui}" pwd)/nabu-oneui}"
+KERNEL_OUT="${KERNEL_OUT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." KERNEL_OUT="${KERNEL_OUT:-/git/nabu-ack/out}"KERNEL_OUT="${KERNEL_OUT:-/git/nabu-ack/out}" pwd)/nabu-ack/out}"
 
 OK=0
 WARN=0
